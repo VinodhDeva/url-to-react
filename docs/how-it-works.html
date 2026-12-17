@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="archipilot 1.1.0">
+<meta name="diagram-type" content="workflow">
+<meta name="diagram-sha256" content="f01ed3396458198bad984c1d494e7813af3949b713c20feb886ef83d08820a8f">
+<title>How url-to-react works</title>
+<style>:root{--bg:#eef1f4;--panel:#ffffff;--raise:#f6f8fa;--fg:#0f1720;--muted:#5b6675;--border:#dde2e8;--btn:#ffffff;--btn-hover:#eef1f4;--accent:#0d8f84;--accent-ink:#ffffff;--ring:#0d8f84}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07090c;--panel:#0d1116;--raise:#131921;--fg:#e8edf2;--muted:#8a96a6;--border:#1e2630;--btn:#111720;--btn-hover:#18202b;--accent:#2dd4bf;--accent-ink:#04211e;--ring:#2dd4bf}}
+:root[data-theme="dark"]{--bg:#07090c;--panel:#0d1116;--raise:#131921;--fg:#e8edf2;--muted:#8a96a6;--border:#1e2630;--btn:#111720;--btn-hover:#18202b;--accent:#2dd4bf;--accent-ink:#04211e;--ring:#2dd4bf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1;transition:background-color .35s ease,color .35s ease}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 24px;background:var(--bg);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;font-size:15px}
+.mark{width:18px;height:20px;background:var(--accent);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.brand:hover .mark{transform:rotate(-12deg) translateY(-1px)}
+.brand .sep{color:var(--border);font-weight:400}.brand .kind{color:var(--muted);font-weight:500}
+.tools{display:flex;align-items:center;gap:6px}
+.seg{display:inline-flex;background:var(--btn);border:1px solid var(--border);border-radius:10px;padding:2px}
+.seg button{border:0;background:transparent;border-radius:8px}
+button{font:inherit;font-size:13px;font-weight:550;color:var(--fg);background:var(--btn);border:1px solid var(--border);border-radius:10px;padding:6px 12px;cursor:pointer;transition:background-color .15s ease,color .15s ease,transform .12s ease,border-color .15s ease}
+button:hover{background:var(--btn-hover)}button:active{transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+button.primary:hover{background:color-mix(in srgb,var(--accent) 88%,var(--fg))}
+button[aria-pressed="true"]{color:var(--accent)}
+.intro{max-width:1440px;margin:0 auto;padding:28px 24px 18px}
+h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-weight:700}
+.intro p{margin:6px 0 0;color:var(--muted);max-width:72ch;font-size:15.5px}
+main{max-width:1440px;margin:0 auto;padding:0 24px 40px}
+.canvas{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:auto;padding:12px;transition:background-color .35s ease,border-color .35s ease}
+.intro,main>*{animation:ap-rise .6s cubic-bezier(.2,.8,.2,1) both}main>*{animation-delay:.08s}
+@keyframes ap-rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.intro,main>*{animation:none}}
+@media (max-width:720px){.bar{padding:8px 12px}.intro{padding:20px 12px 12px}main{padding:0 12px 24px}h1{font-size:24px}.brand .kind,.brand .sep{display:none}}
+.ex-page .intro,.ex-page main{max-width:1100px}
+.conclusion{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:16px 20px;margin-bottom:16px}
+.conclusion .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.conclusion p{margin:4px 0 0;font-size:19px;line-height:1.45;font-weight:500}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 18px;min-width:0}
+.panel.wide{grid-column:1/-1}.panel h2{margin:0 0 8px;font-size:16px}.panel p{margin:0 0 8px}.panel p:last-child{margin-bottom:0}
+.panel ul,.panel ol{margin:0;padding-left:20px}.panel li{margin:4px 0}.panel li span{color:var(--muted)}
+.panel .canvas{border:0;padding:0}
+.callout.t-info{border-left:4px solid var(--accent)}.callout.t-success{border-left:4px solid #10b981}.callout.t-warning{border-left:4px solid #d97706}.callout.t-risk{border-left:4px solid #ef4444}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.option{border:1px solid var(--border);border-radius:8px;padding:10px 14px}.option h3{margin:0 0 6px;font-size:15px}
+.option ul{list-style:none;padding:0;margin:0 0 6px}.option li{padding-left:20px;position:relative}
+.pros li::before{content:"+";position:absolute;left:4px;color:#10b981;font-weight:700}.cons li::before{content:"\2212";position:absolute;left:4px;color:#ef4444;font-weight:700}
+.verdict{font-weight:600;margin:6px 0 0}
+/* Viewer chrome: zoom bar, pan, focus highlighting and the inspector panel. */
+.canvas{max-height:calc(100vh - 200px);overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.canvas svg{display:block;margin:0 auto;max-width:none}
+.canvas.pannable{cursor:grab}.canvas.panning{cursor:grabbing;user-select:none}
+.zoombar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px}
+.zoombar button{min-width:32px;padding:4px 10px;font-size:12.5px}
+.zoom-level{min-width:44px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.zoom-hint{font-size:12px;color:var(--muted);margin-left:6px}
+
+/* Focus: dim everything, then light the item, its upstream (amber) and downstream (green). */
+.dg [tabindex]{cursor:pointer;outline:none}
+.dg :is(.node,.edge,.msg,.event,.span,.group){transition:opacity .35s ease}
+.dg.has-focus :is(.node,.edge,.msg,.event,.span){opacity:.14}
+.dg.has-focus .group{opacity:.45}
+.dg.has-focus :is(.is-focus,.is-up,.is-down){opacity:1}
+.dg :is(.node,.msg,.event,.span):focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.dg .is-focus :is(.shape,.frame){stroke-width:3.2}
+.dg .is-focus .bar{stroke:var(--fg);stroke-width:1.5}
+.dg .is-focus .ebox{stroke-width:2.4}
+.dg .node.is-up :is(.shape,.frame),.dg .span.is-up .bar{stroke:#d97706;stroke-width:2.6}
+.dg .node.is-down :is(.shape,.frame),.dg .span.is-down .bar{stroke:#16a34a;stroke-width:2.6}
+.dg .edge.is-up path,.dg .msg.is-up path{stroke:#d97706;stroke-width:2.6}
+.dg .edge.is-down path,.dg .msg.is-down path{stroke:#16a34a;stroke-width:2.6}
+.dg :is(.edge,.msg).is-up .elabel text,.dg .msg.is-up text{fill:#b45309;font-weight:600}
+.dg :is(.edge,.msg).is-down .elabel text,.dg .msg.is-down text{fill:#15803d;font-weight:600}
+.dg.dark :is(.edge,.msg).is-up .elabel text,.dg.dark .msg.is-up text{fill:#fbbf24}
+.dg.dark :is(.edge,.msg).is-down .elabel text,.dg.dark .msg.is-down text{fill:#4ade80}
+
+.inspector{position:fixed;right:20px;bottom:20px;z-index:10;width:min(360px,calc(100vw - 40px));max-height:min(70vh,560px);overflow:auto;
+  background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:14px;box-shadow:0 24px 48px -12px rgba(0,0,0,.35);padding:16px 18px;font-size:14px;animation:ap-pop .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes ap-pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.inspector.pinned{border-color:var(--accent)}
+.insp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.insp-head strong{font-size:16px;line-height:1.3;word-break:break-word}
+.insp-close{border:0;background:none;font-size:20px;line-height:1;padding:0 4px;color:var(--muted)}
+.inspector .desc{margin:8px 0 0;color:var(--muted)}
+.inspector dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0 0}
+.inspector dt{color:var(--muted)}.inspector dd{margin:0;word-break:break-word}
+.inspector h3{font-size:12.5px;font-weight:600;margin:16px 0 6px;color:var(--muted)}
+.inspector .count{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--btn);text-align:center;color:var(--fg)}
+.inspector ul{list-style:none;margin:0;padding:0}.inspector li{margin:4px 0;padding-left:10px;border-left:3px solid var(--border)}
+.inspector ul.up li{border-left-color:#d97706}.inspector ul.down li{border-left-color:#16a34a}
+.inspector li button{padding:2px 8px;font-size:13px;text-align:left}
+.inspector .via{color:var(--muted);font-size:12.5px}
+.inspector .none{margin:0;color:var(--muted)}
+.insp-hint{margin:12px 0 0;font-size:12px;color:var(--muted)}
+@media (max-width:600px){.inspector{right:8px;left:8px;bottom:8px;width:auto;max-height:55vh}.zoom-hint{display:none}}
+
+/* Tour: a floating player docked to the bottom centre while a guided walk runs. */
+.tourbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;width:min(760px,calc(100vw - 32px));
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 28px 60px -16px rgba(0,0,0,.45);overflow:hidden;animation:ap-dock .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes ap-dock{from{opacity:0;transform:translate(-50%,16px)}}
+.tour-prog{height:3px;background:var(--raise)}.tour-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.tour-row{display:flex;align-items:center;gap:6px;padding:10px 12px}
+.tour-row button{min-width:36px;height:34px;padding:0 10px;font-size:14px}
+.tour-cap{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:0 8px;font-size:14px;line-height:1.35}
+.tour-cap strong{font-weight:650;letter-spacing:-.01em}
+.tour-n{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;min-width:44px}
+.tour-arrow{color:var(--accent);font-weight:700}
+.tour-via{color:var(--muted);font-size:13px;flex-basis:100%;padding-left:52px}
+.tour-cap{animation:ap-cap .35s ease}
+#tour[aria-pressed="true"]{background:var(--btn);color:var(--accent);border-color:var(--border)}
+.touring .zoombar{opacity:.5;pointer-events:none}
+@keyframes ap-cap{from{opacity:.2;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.tourbar,.inspector,.tour-cap{animation:none}.tour-prog i{transition:none}}
+@media (max-width:600px){.tourbar{bottom:10px}.tour-via{padding-left:0}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="brand"><span class="mark" aria-hidden="true"></span><span>ArchiPilot</span><span class="sep" aria-hidden="true">/</span><span class="kind">Workflow</span></div>
+<div class="tools"><button id="tour" class="primary" type="button" title="Walk through the flow step by step (T)">▶ Tour</button><button id="motion" type="button" aria-pressed="false" title="Play or pause the flow animation (L)">○ Still</button><button id="theme" type="button" aria-label="Toggle dark or light theme" title="Theme">◐</button><span class="seg" role="group" aria-label="Export"><button id="svg" type="button" title="Download SVG">SVG</button><button id="png" type="button" title="Download PNG">PNG</button></span></div></header>
+<section class="intro"><h1>How url-to-react works</h1><p>A live page is measured in a real browser, turned into a design spec, rebuilt with the target project&#39;s own stack, then compared with the original until it matches.</p></section>
+<main><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="-24 -68 442.8 1360.4" width="442.8" height="1360.4" role="img" aria-label="How url-to-react works"><title>How url-to-react works</title><style>
+.dg{--bg:#ffffff;--fg:#0f1720;--muted:#5b6675;--line:#9aa5b3;--fill:#ffffff;--group:#f4f6f8;--group-line:#e1e6eb;--label-bg:#ffffff;--error:#d92d20;--accent:#0d8f84;
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1}
+.dg.dark{--bg:#0d1116;--fg:#e8edf2;--muted:#8a96a6;--line:#4a5666;--fill:#121820;--group:#10151c;--group-line:#1f2832;--label-bg:#0d1116;--error:#f97066;--accent:#2dd4bf}
+.dg .bg{fill:var(--bg)}
+.dg .title{fill:var(--fg);font-size:17px;font-weight:700;letter-spacing:-.02em}
+.dg .node .shape{fill:color-mix(in srgb,var(--kc,var(--accent)) 7%,var(--fill));stroke:color-mix(in srgb,var(--kc,var(--accent)) 75%,var(--fill));stroke-width:1.4}
+.dg .node:hover .shape{fill:color-mix(in srgb,var(--kc,var(--accent)) 14%,var(--fill))}
+.dg .node .shape-detail{fill:none;stroke:var(--kc,var(--accent));stroke-width:1.2}
+.dg .node.k-external .shape{stroke-dasharray:5 4}
+.dg .node.k-wait .shape,.dg .node.k-manual .shape{stroke-dasharray:3 3}
+.dg .label{fill:var(--fg);font-size:13px;font-weight:560;letter-spacing:-.005em;text-anchor:middle;dominant-baseline:central}
+.dg .kind{fill:color-mix(in srgb,var(--kc,var(--accent)) 60%,var(--fg));font-size:10px;font-weight:600;letter-spacing:.08em;text-anchor:middle;dominant-baseline:central;text-transform:uppercase}
+.dg .group rect{fill:var(--group);stroke:var(--group-line);stroke-width:1}
+.dg .group text{fill:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.01em}
+.dg .edge path{fill:none;stroke:var(--line);stroke-width:1.4;stroke-linecap:round;transition:stroke .2s,stroke-width .2s}
+.dg .edge.s-async path,.dg .edge.s-retry path,.dg .msg.m-return line,.dg .msg.m-return path{stroke-dasharray:6 4}
+.dg .edge.s-data path{stroke-width:2.6}
+.dg .edge.s-error path{stroke:var(--error)}
+.dg .arrowhead{fill:var(--line)}
+.dg .arrowhead-open{fill:none;stroke:var(--line);stroke-width:1.4}
+.dg .hollow{fill:var(--bg);stroke:var(--line);stroke-width:1.3}
+.dg .edge.s-dependency path,.dg .edge.s-realization path{stroke-dasharray:6 4}
+.dg .tbl .frame{fill:var(--fill);stroke:color-mix(in srgb,var(--kc,var(--accent)) 75%,var(--fill));stroke-width:1.4}
+.dg .tbl .head{fill:var(--kc,var(--accent));fill-opacity:.14}
+.dg .tbl .sep{stroke:var(--group-line);stroke-width:1}
+.dg .tbl .tname{fill:var(--fg);font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.dg .tbl .tname.abstract{font-style:italic}
+.dg .tbl .stereo{fill:var(--muted);font-size:10.5px;text-anchor:middle;dominant-baseline:central}
+.dg .tbl .tcol{fill:var(--fg);font-size:12px;dominant-baseline:central}
+.dg .tbl .ttype{fill:var(--muted);font-size:11.5px;text-anchor:end;dominant-baseline:central}
+.dg .tbl .tkey{fill:color-mix(in srgb,var(--kc,var(--accent)) 60%,var(--fg));font-size:10px;font-weight:700;dominant-baseline:central}
+.dg .elabel rect{fill:var(--label-bg);stroke:var(--group-line);stroke-width:1;rx:10px}
+.dg .elabel text{fill:var(--muted);font-size:11px;font-weight:500;text-anchor:middle;dominant-baseline:central}
+.dg .lifeline{stroke:var(--group-line);stroke-width:1.2;stroke-dasharray:4 4}
+.dg .msg line,.dg .msg path{fill:none;stroke:var(--line);stroke-width:1.5}
+.dg .msg text{fill:var(--fg);font-size:12px;text-anchor:middle}
+.dg .frag rect.box{fill:none;stroke:var(--group-line);stroke-width:1.2}
+.dg .frag rect.tab{fill:var(--group);stroke:var(--group-line);stroke-width:1.2}
+.dg .frag text{fill:var(--muted);font-size:11px}
+.dg .frag text.op{font-weight:700;fill:var(--fg)}
+.k-service,.k-task{--kc:#3b82f6}.k-database{--kc:#8b5cf6}.k-queue{--kc:#d97706}.k-cache{--kc:#ef4444}.k-storage{--kc:#10b981}
+.k-client,.k-actor{--kc:#0ea5e9}.k-gateway{--kc:#6366f1}.k-function,.k-tool{--kc:#f97316}.k-external{--kc:#6b7280}
+.k-start{--kc:#10b981}.k-end{--kc:#6b7280}.k-decision{--kc:#d97706}.k-wait{--kc:#8b5cf6}.k-manual{--kc:#0ea5e9}
+.k-source{--kc:#0ea5e9}.k-process{--kc:#3b82f6}.k-store{--kc:#8b5cf6}.k-sink{--kc:#10b981}
+.k-initial{--kc:#10b981}.k-state{--kc:#3b82f6}.k-waiting{--kc:#8b5cf6}.k-error{--kc:#ef4444}.k-final{--kc:#6b7280}
+.k-item{--kc:#3b82f6}.k-folder{--kc:#d97706}.k-file{--kc:#6b7280}.k-module{--kc:#6366f1}.k-feature{--kc:#10b981}.k-team{--kc:#0ea5e9}.k-person{--kc:#f97316}
+.k-entity,.k-class{--kc:#3b82f6}.k-interface{--kc:#10b981}.k-abstract{--kc:#8b5cf6}.k-enum{--kc:#d97706}
+.dg .node.k-waiting .shape{stroke-dasharray:3 3}
+.dg .axis{stroke:var(--line);stroke-width:1.2}
+.dg .grid{stroke:var(--group-line);stroke-width:1;stroke-dasharray:2 4}
+.dg .tick{fill:var(--muted);font-size:11px;text-anchor:middle}
+.dg .zone{fill:var(--muted);font-size:10.5px;text-anchor:end}
+.dg .lane{stroke:var(--group-line);stroke-width:1.4}
+.dg .lane-label{fill:var(--fg);font-size:12px;font-weight:600;dominant-baseline:central}
+.dg .event .leader{stroke:var(--kc);stroke-width:1.2}
+.dg .event .dot{fill:var(--kc);stroke:var(--bg);stroke-width:2}
+.dg .event .ebox{fill:var(--fill);stroke:var(--kc);stroke-width:1.2}
+.dg .event .etime{fill:var(--muted);font-size:10.5px}
+.dg .event .elabel-t{fill:var(--fg);font-size:12px}
+.dg .period rect{fill:var(--kc);fill-opacity:.1}
+.dg .period text{fill:color-mix(in srgb,var(--kc) 60%,var(--fg));font-size:11px;font-weight:600}
+.dg .stripe{fill:var(--group);opacity:.6}
+.dg .span .slabel{fill:var(--fg);font-size:12px;dominant-baseline:central}
+.dg .span .bar{fill:var(--kc);fill-opacity:.8}
+.dg .span.error .bar{stroke:var(--error);stroke-width:2;fill-opacity:.45}
+.dg .span .sdur{fill:var(--muted);font-size:11px;dominant-baseline:central}
+.k-info{--kc:#6b7280}.k-change{--kc:#3b82f6}.k-alert{--kc:#d97706}.k-incident{--kc:#ef4444}.k-fix{--kc:#10b981}.k-milestone{--kc:#8b5cf6}
+.k-maintenance{--kc:#6366f1}.k-window{--kc:#0ea5e9}.k-request{--kc:#3b82f6}.k-compute{--kc:#f97316}.k-db{--kc:#8b5cf6}.k-llm{--kc:#6366f1}
+.dg.enter .anim{animation:dg-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 110ms)}
+.dg.enter :is(.edge,.group){animation:dg-fade .6s ease-out both;animation-delay:.25s}
+.dg.enter .span .bar{transform-box:fill-box;transform-origin:left;animation:dg-grow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 80ms)}
+.dg .node .shape,.dg .tbl .frame,.dg .event .dot{transition:filter .5s ease-out}
+.dg .glow :is(.shape,.frame),.dg .event.glow .dot{filter:drop-shadow(0 0 6px var(--kc,var(--accent))) drop-shadow(0 0 2px var(--kc,var(--accent)))}
+@keyframes dg-fade{from{opacity:0}}
+@keyframes dg-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes dg-grow{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.dg.enter :is(.anim,.edge,.group,.span .bar){animation:none}}
+@media print{.dg-fx{display:none}}
+</style><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+<marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" class="arrowhead-open"/></marker>
+<marker id="one" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M6,1 L6,11 M0,6 L12,6" class="arrowhead-open"/></marker>
+<marker id="many" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,6 L12,1 M0,6 L12,6 M0,6 L12,11 M2,1 L2,11" class="arrowhead-open"/></marker>
+<marker id="triangle" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12 z" class="hollow"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="16" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse"><path d="M0,5 L8,0 L16,5 L8,10 z" class="arrowhead"/></marker>
+<marker id="diamond-open" viewBox="0 0 16 10" refX="16" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse"><path d="M0,5 L8,0 L16,5 L8,10 z" class="hollow"/></marker>
+</defs><rect class="bg" x="-24" y="-68" width="442.8" height="1360.4"/><text class="title" x="0" y="-26">How url-to-react works</text><g class="edge s-normal" data-from="ask" data-to="stack"><path d="M168.4,56 Q168.4,92 168.4,110 L168.4,128" marker-end="url(#arrow)"/></g><g class="edge s-normal" data-from="stack" data-to="capture"><path d="M168.4,198 Q168.4,234 168.4,252 L168.4,270" marker-end="url(#arrow)"/></g><g class="edge s-normal" data-from="capture" data-to="login"><path d="M206.7,323 Q258.8,359 258.8,377 L258.8,395" marker-end="url(#arrow)"/></g><g class="edge s-normal" data-from="login" data-to="signin"><path d="M216,465 Q159.6,511 130.9,534 L102.2,557" marker-end="url(#arrow)"/><g class="elabel"><rect x="143" y="501" width="33.3" height="20" rx="4"/><text x="159.6" y="511">yes</text></g></g><g class="edge s-retry" data-from="signin" data-to="capture"><path d="M61.8,557 Q48.9,511 48.9,470.5 Q48.9,430 48.9,394.5 Q48.9,359 83.3,341 L117.7,323" marker-end="url(#arrow)"/><g class="elabel"><rect x="0" y="420" width="97.7" height="20" rx="4"/><text x="48.9" y="430">capture again</text></g></g><g class="edge s-normal" data-from="login" data-to="spec"><path d="M270.5,465 Q285.9,511 285.9,534 L285.9,557" marker-end="url(#arrow)"/><g class="elabel"><rect x="272.4" y="501" width="26.9" height="20" rx="4"/><text x="285.9" y="511">no</text></g></g><g class="edge s-normal" data-from="spec" data-to="approve"><path d="M296.8,610 Q315.9,656 308.5,679 L301.1,702" marker-end="url(#arrow)"/></g><g class="edge s-normal" data-from="approve" data-to="generate"><path d="M285.9,797.2 Q285.9,843.2 285.9,866.2 L285.9,889.2" marker-end="url(#arrow)"/><g class="elabel"><rect x="269.2" y="833.2" width="33.3" height="20" rx="4"/><text x="285.9" y="843.2">yes</text></g></g><g class="edge s-retry" data-from="approve" data-to="spec"><path d="M270.6,702 Q255.9,656 265.4,633 L274.9,610" marker-end="url(#arrow)"/><g class="elabel"><rect x="219.9" y="646" width="72" height="20" rx="4"/><text x="255.9" y="656">change it</text></g></g><g class="edge s-normal" data-from="generate" data-to="match"><path d="M300.9,945.2 Q325.5,991.2 315.8,1014.2 L306,1037.2" marker-end="url(#arrow)"/></g><g class="edge s-normal" data-from="match" data-to="done"><path d="M285.9,1132.4 Q285.9,1178.4 285.9,1201.4 L285.9,1224.4" marker-end="url(#arrow)"/><g class="elabel"><rect x="269.2" y="1168.4" width="33.3" height="20" rx="4"/><text x="285.9" y="1178.4">yes</text></g></g><g class="edge s-retry" data-from="match" data-to="generate"><path d="M265.7,1037.2 Q246.2,991.2 258.6,968.2 L270.9,945.2" marker-end="url(#arrow)"/><g class="elabel"><rect x="190.9" y="981.2" width="110.6" height="20" rx="4"/><text x="246.2" y="991.2">fix differences</text></g></g><g class="node anim k-start" style="--i:0" data-id="ask"><title>For example: rebuild the header of http://localhost:3000/dashboard.</title><rect class="shape" x="77.6" y="0" width="181.6" height="56" rx="28"/><text class="label" x="168.4" y="19.5">You give a URL and a</text><text class="label" x="168.4" y="36.5">section</text></g><g class="node anim k-tool" style="--i:1" data-id="stack"><title>detect-stack.mjs reads styling, icons, conventions and existing components. setup.mjs then installs Playwright in .url-to-react/.</title><rect class="shape" x="77.6" y="128" width="181.6" height="70" rx="8"/><text class="kind" x="168.4" y="144">tool</text><text class="label" x="168.4" y="161.5">Detect the project&#39;s</text><text class="label" x="168.4" y="178.5">stack</text></g><g class="node anim k-tool" style="--i:2" data-id="capture"><title>capture.mjs opens the URL in Chromium and records layout, styles, icons, hover and focus states at 375, 768 and 1440 px.</title><rect class="shape" x="74" y="270" width="188.9" height="53" rx="8"/><text class="kind" x="168.4" y="286">tool</text><text class="label" x="168.4" y="303.5">Capture the live page</text></g><g class="node anim k-decision" style="--i:3" data-id="login"><title>capture.mjs stops with exit code 3 when it finds a password box.</title><polygon class="shape" points="258.8,395 356.8,430 258.8,465 160.8,430"/><text class="label" x="258.8" y="430">Sign-in page?</text></g><g class="node anim k-manual" style="--i:4" data-id="signin"><title>login.mjs opens a browser window. The agent never sees the password.</title><rect class="shape" x="9.2" y="557" width="120" height="53" rx="8"/><text class="kind" x="69.2" y="573">manual</text><text class="label" x="69.2" y="590.5">You sign in</text></g><g class="node anim k-tool" style="--i:4" data-id="spec"><title>build-spec.mjs writes tokens, regions, component candidates and responsive changes to design-spec.md.</title><rect class="shape" x="191.4" y="557" width="188.9" height="53" rx="8"/><text class="kind" x="285.9" y="573">tool</text><text class="label" x="285.9" y="590.5">Build the design spec</text></g><g class="node anim k-decision" style="--i:5" data-id="approve"><title>Component names, files, props, reused components and token gaps, saved in plan.md.</title><polygon class="shape" points="285.9,702 394.8,749.6 285.9,797.2 177,749.6"/><text class="label" x="285.9" y="741.1">You approve the</text><text class="label" x="285.9" y="758.1">plan?</text></g><g class="node anim k-task" style="--i:6" data-id="generate"><title>Uses the project&#39;s own styling, icons, naming and existing components.</title><rect class="shape" x="213.3" y="889.2" width="145.2" height="56" rx="8"/><text class="label" x="285.9" y="908.7">Write the React</text><text class="label" x="285.9" y="925.7">components</text></g><g class="node anim k-decision" style="--i:7" data-id="match"><title>compare.mjs checks size, text, styles, positions and pixels at each width.</title><polygon class="shape" points="285.9,1037.2 372.9,1084.8 285.9,1132.4 198.8,1084.8"/><text class="label" x="285.9" y="1076.3">Matches the</text><text class="label" x="285.9" y="1093.3">original?</text></g><g class="node anim k-end" style="--i:8" data-id="done"><title>You connect data, actions and routes.</title><rect class="shape" x="209.6" y="1224.4" width="152.5" height="44" rx="22"/><text class="label" x="285.9" y="1246.4">Components ready</text></g></svg></div></main>
+<script type="application/json" id="diagram-source">{"meta":{"title":"How url-to-react works","description":"A live page is measured in a real browser, turned into a design spec, rebuilt with the target project's own stack, then compared with the original until it matches.","direction":"TB"},"steps":[{"id":"ask","label":"You give a URL and a section","kind":"start","description":"For example: rebuild the header of http://localhost:3000/dashboard."},{"id":"stack","label":"Detect the project's stack","kind":"tool","description":"detect-stack.mjs reads styling, icons, conventions and existing components. setup.mjs then installs Playwright in .url-to-react/."},{"id":"capture","label":"Capture the live page","kind":"tool","description":"capture.mjs opens the URL in Chromium and records layout, styles, icons, hover and focus states at 375, 768 and 1440 px."},{"id":"login","label":"Sign-in page?","kind":"decision","description":"capture.mjs stops with exit code 3 when it finds a password box."},{"id":"signin","label":"You sign in","kind":"manual","description":"login.mjs opens a browser window. The agent never sees the password."},{"id":"spec","label":"Build the design spec","kind":"tool","description":"build-spec.mjs writes tokens, regions, component candidates and responsive changes to design-spec.md."},{"id":"approve","label":"You approve the plan?","kind":"decision","description":"Component names, files, props, reused components and token gaps, saved in plan.md."},{"id":"generate","label":"Write the React components","kind":"task","description":"Uses the project's own styling, icons, naming and existing components."},{"id":"match","label":"Matches the original?","kind":"decision","description":"compare.mjs checks size, text, styles, positions and pixels at each width."},{"id":"done","label":"Components ready","kind":"end","description":"You connect data, actions and routes."}],"transitions":[{"from":"ask","to":"stack"},{"from":"stack","to":"capture"},{"from":"capture","to":"login"},{"from":"login","to":"signin","label":"yes"},{"from":"signin","to":"capture","label":"capture again","style":"retry"},{"from":"login","to":"spec","label":"no"},{"from":"spec","to":"approve"},{"from":"approve","to":"generate","label":"yes"},{"from":"approve","to":"spec","label":"change it","style":"retry"},{"from":"generate","to":"match"},{"from":"match","to":"done","label":"yes"},{"from":"match","to":"generate","label":"fix differences","style":"retry"}]}</script>
+<script>// ArchiPilot viewer runtime: theme, motion, export, zoom/pan, and an inspector that traces
+// upstream/downstream connections. Inlined into every page; reads only the embedded source JSON.
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var svgs = Array.prototype.slice.call(document.querySelectorAll('svg.dg'));
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+  };
+
+  // ---- Theme -------------------------------------------------------------
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    svgs.forEach(function (s) { s.classList.toggle('dark', t === 'dark'); });
+  }
+  applyTheme(store.get('archipilot-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  document.getElementById('theme').onclick = function () {
+    var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(t);
+    store.set('archipilot-theme', t);
+  };
+
+  // ---- Motion --------------------------------------------------------------
+  // Entrance: nodes rise in by layout rank once on load. Live: one shared cycle where a comet
+  // (wake, halo, tail, head, dimmer echo) cascades downstream edge by edge in rank order, lands
+  // as a ripple on the target and makes it glow. The comets ride a separate overlay (.dg-fx), so
+  // authored lines and arrowheads never change; export and print drop the overlay.
+  var NS = 'http://www.w3.org/2000/svg';
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var STEP = 0.55, TRAVEL = 0.95, REST = 0.9; // seconds
+  if (!reduce) svgs.forEach(function (s) { s.classList.add('enter'); });
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  var rankOf = function (n) { return n ? +(n.style.getPropertyValue('--i') || 0) : 0; };
+  var centre = function (n) { var bb = n.getBBox(); return { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }; };
+  var dist = function (p, q) { return Math.hypot(p.x - q.x, p.y - q.y); };
+
+  // Built lazily on first Live, after layout, so getBBox/getTotalLength see real geometry.
+  function buildFx(svg) {
+    var nodeById = function (id) { return id == null ? null : svg.querySelector('.node[data-id="' + CSS.escape(id) + '"]'); };
+    var links = Array.prototype.slice.call(svg.querySelectorAll('.edge, .msg'));
+    var layer = el('g', { 'class': 'dg-fx', 'aria-hidden': 'true', 'pointer-events': 'none' });
+    var defs = el('defs', {}, layer);
+    var blur = el('filter', { id: 'dg-blur-' + Math.random().toString(36).slice(2), x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '3' }, blur);
+    var comets = [], maxRank = 0;
+    links.forEach(function (link) {
+      var base = link.querySelector('path');
+      if (!base) return;
+      var len = base.getTotalLength();
+      if (!(len > 1)) return;
+      var d = base.getAttribute('d'), isMsg = link.classList.contains('msg');
+      var src = nodeById(link.getAttribute('data-from')), dst = nodeById(link.getAttribute('data-to'));
+      // dagre may lay a back edge out target -> source; run the comet in the authored direction.
+      var rev = false;
+      if (!isMsg && src) { var c = centre(src); rev = dist(base.getPointAtLength(len), c) < dist(base.getPointAtLength(0), c); }
+      var rank = isMsg ? rankOf(link) : rankOf(src);
+      maxRank = Math.max(maxRank, rank);
+      var color = getComputedStyle(link.querySelector('path')).stroke;
+      if (link.classList.contains('s-error')) color = 'var(--error)';
+      else if (src) color = getComputedStyle(src).getPropertyValue('--kc') || color;
+      var big = len < 90 ? 1.4 : 1; // compact edges get a larger, brighter comet
+      var g = el('g', { 'class': 'comet' }, layer);
+      var mk = function (w, op, extra) {
+        var p = el('path', Object.assign({ d: d, fill: 'none', stroke: color, 'stroke-width': w * big, 'stroke-linecap': 'round', opacity: '0' }, extra || {}), g);
+        p._op = op; return p;
+      };
+      var end = base.getPointAtLength(rev ? 0 : len);
+      comets.push({
+        link: link, len: len, rev: rev, rank: rank, dst: dst,
+        wake: mk(2.4, 0.28), halo: mk(13, 0.55, { filter: 'url(#' + blur.id + ')' }),
+        tail: mk(4.4, 0.5), head: mk(5.6, 1), core: mk(2, 0.95, { stroke: '#fff' }), echo: mk(3.2, 0.4),
+        ripple: (function () { var c = el('circle', { cx: end.x, cy: end.y, r: 4, fill: 'none', stroke: color, 'stroke-width': 2.4, opacity: '0' }, g); return c; })(),
+      });
+    });
+    svg.appendChild(layer);
+    var glowers = Array.prototype.slice.call(svg.querySelectorAll('.node.anim')).map(function (n) { return { n: n, t: rankOf(n) * STEP }; });
+    comets.forEach(function (c) { if (c.dst) glowers.push({ n: c.dst, t: c.rank * STEP + TRAVEL }); });
+    return { layer: layer, comets: comets, glowers: glowers, cycle: (maxRank + 1) * STEP + TRAVEL + REST };
+  }
+
+  // Dash covering [a, b] along the path (in authored direction).
+  function segment(p, c, a, b) {
+    a = Math.max(0, a); b = Math.min(c.len, b);
+    if (b <= a) { p.setAttribute('opacity', '0'); return; }
+    var from = c.rev ? c.len - b : a;
+    p.setAttribute('stroke-dasharray', (b - a) + ' ' + (c.len * 2));
+    p.setAttribute('stroke-dashoffset', String(-from));
+  }
+
+  // k: 0..1 while the comet travels, >1 while its wake fades and the ripple lands.
+  function drawComet(c, k) {
+    var ease = k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(1 - k, 2.2);
+    var s = ease * c.len;
+    var on = k > 0 && k < 1;
+    var seg = Math.min(26, c.len * 0.35);
+    [['head', s - 6, s], ['core', s - 3, s], ['tail', s - seg, s - 3], ['halo', s - seg * 0.6, s]].forEach(function (x) {
+      var p = c[x[0]]; if (on) { segment(p, c, x[1], x[2]); p.setAttribute('opacity', p._op); } else p.setAttribute('opacity', '0');
+    });
+    var ke = k - 0.22, se = (ke <= 0 ? 0 : ke >= 1 ? 1 : 1 - Math.pow(1 - ke, 2.2)) * c.len;
+    if (ke > 0 && ke < 1) { segment(c.echo, c, se - 4, se); c.echo.setAttribute('opacity', c.echo._op); } else c.echo.setAttribute('opacity', '0');
+    // Wake: the travelled path glows faintly, then fades after arrival.
+    var fade = k < 1 ? 1 : Math.max(0, 1 - (k - 1) * TRAVEL / 0.7);
+    if (k > 0 && fade > 0) { segment(c.wake, c, 0, s); c.wake.setAttribute('opacity', c.wake._op * fade); } else c.wake.setAttribute('opacity', '0');
+    // Ripple on landing.
+    var rk = (k - 1) * TRAVEL / 0.65;
+    if (rk > 0 && rk < 1) { c.ripple.setAttribute('r', 4 + rk * 20); c.ripple.setAttribute('opacity', 0.7 * (1 - rk)); } else c.ripple.setAttribute('opacity', '0');
+  }
+  function hideComet(c) { ['wake', 'halo', 'tail', 'head', 'core', 'echo', 'ripple'].forEach(function (x) { c[x].setAttribute('opacity', '0'); }); }
+
+  var fx = new Map(), live = false, t0 = 0, raf = 0;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    svgs.forEach(function (svg) {
+      var f = fx.get(svg);
+      if (!f || svg.classList.contains('touring')) return;
+      // Semantic exploration owns the motion budget; flow resumes when focus clears.
+      var paused = svg.classList.contains('has-focus');
+      f.layer.style.display = paused ? 'none' : '';
+      if (paused) return;
+      var t = ((now - t0) / 1000) % f.cycle;
+      f.comets.forEach(function (c) { drawComet(c, (t - c.rank * STEP) / TRAVEL); });
+      f.glowers.forEach(function (g) { var d = t - g.t; g.n.classList.toggle('glow', d >= 0 && d < 0.5); });
+    });
+  }
+
+  var motionBtn = document.getElementById('motion');
+  function setLive(on) {
+    live = on;
+    motionBtn.setAttribute('aria-pressed', String(on));
+    motionBtn.textContent = on ? '● Live' : '○ Still';
+    svgs.forEach(function (s) {
+      s.classList.toggle('live', on);
+      if (on && !fx.has(s)) fx.set(s, buildFx(s));
+      var f = fx.get(s);
+      if (f) { f.layer.style.display = on || s.classList.contains('touring') ? '' : 'none'; if (!on) f.glowers.forEach(function (g) { g.n.classList.remove('glow'); }); }
+    });
+    cancelAnimationFrame(raf);
+    if (on) { t0 = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+  // New pages start Still; choosing Live is remembered, choosing Still clears it.
+  setLive(store.get('archipilot-motion') === 'live');
+  motionBtn.onclick = function () {
+    var on = !live;
+    setLive(on);
+    if (on) store.set('archipilot-motion', 'live');
+    else try { localStorage.removeItem('archipilot-motion'); } catch (e) { /* storage blocked */ }
+  };
+
+  // ---- Export (first diagram) ---------------------------------------------
+  var svgBtn = document.getElementById('svg'), pngBtn = document.getElementById('png');
+  if (svgs[0] && svgBtn) {
+    var svg0 = svgs[0];
+    var fileName = (document.title || 'diagram').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    var save = function (blob, ext) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName + '.' + ext;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    };
+    // Canonical copy: no motion overlay, glow, entrance or focus state (an image would snapshot frame 0).
+    var svgText = function () {
+      var c = svg0.cloneNode(true);
+      c.classList.remove('live', 'enter', 'has-focus');
+      Array.prototype.forEach.call(c.querySelectorAll('.dg-fx'), function (x) { x.remove(); });
+      Array.prototype.forEach.call(c.querySelectorAll('.glow'), function (x) { x.classList.remove('glow'); });
+      c.removeAttribute('style');
+      Array.prototype.forEach.call(c.querySelectorAll('[tabindex]'), function (el) {
+        el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label');
+        el.classList.remove('is-focus', 'is-up', 'is-down');
+      });
+      return new XMLSerializer().serializeToString(c);
+    };
+    svgBtn.onclick = function () { save(new Blob([svgText()], { type: 'image/svg+xml' }), 'svg'); };
+    pngBtn.onclick = function () {
+      var img = new Image(), w = svg0.viewBox.baseVal.width, h = svg0.viewBox.baseVal.height;
+      img.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = w * 2; c.height = h * 2;
+        var x = c.getContext('2d');
+        x.scale(2, 2);
+        x.drawImage(img, 0, 0, w, h);
+        c.toBlob(function (b) { save(b, 'png'); });
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText());
+    };
+  }
+
+  // ---- Zoom and pan --------------------------------------------------------
+  svgs.forEach(function (svg) {
+    var canvas = svg.closest('.canvas');
+    if (!canvas) return;
+    var vb = svg.viewBox.baseVal, natW = vb.width, natH = vb.height, scale = 1;
+    var bar = document.createElement('div');
+    bar.className = 'zoombar';
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Zoom');
+    bar.innerHTML = '<button type="button" data-z="out" aria-label="Zoom out">−</button>'
+      + '<span class="zoom-level" aria-live="polite"></span>'
+      + '<button type="button" data-z="in" aria-label="Zoom in">+</button>'
+      + '<button type="button" data-z="fit">Fit</button>'
+      + '<button type="button" data-z="one">100%</button>'
+      + '<span class="zoom-hint">Ctrl/⌘ + scroll to zoom · drag to pan</span>';
+    canvas.parentNode.insertBefore(bar, canvas);
+    var level = bar.querySelector('.zoom-level');
+    var fit = function () { return Math.min(1, (canvas.clientWidth - 18) / natW); };
+    var set = function (s, cx, cy) {
+      var old = scale;
+      scale = Math.max(0.15, Math.min(4, s));
+      // Keep the point under the cursor (or the view centre) in place.
+      var px = cx == null ? canvas.clientWidth / 2 : cx, py = cy == null ? canvas.clientHeight / 2 : cy;
+      var fx = (canvas.scrollLeft + px) / old, fy = (canvas.scrollTop + py) / old;
+      svg.style.width = natW * scale + 'px';
+      svg.style.height = natH * scale + 'px';
+      canvas.scrollLeft = fx * scale - px;
+      canvas.scrollTop = fy * scale - py;
+      level.textContent = Math.round(scale * 100) + '%';
+      canvas.classList.toggle('pannable', canvas.scrollWidth > canvas.clientWidth || canvas.scrollHeight > canvas.clientHeight);
+    };
+    // Camera for the tour: centre user-space point (ux, uy) at scale s, and read the current view.
+    var offset = function () {
+      var cr = canvas.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+      return { x: sr.left - cr.left + canvas.scrollLeft, y: sr.top - cr.top + canvas.scrollTop };
+    };
+    svg._cam = {
+      scale: function () { return scale; },
+      fit: fit,
+      centre: function () {
+        var o = offset();
+        return { x: vb.x + (canvas.scrollLeft + canvas.clientWidth / 2 - o.x) / scale, y: vb.y + (canvas.scrollTop + canvas.clientHeight / 2 - o.y) / scale };
+      },
+      look: function (s, ux, uy) {
+        scale = Math.max(0.15, Math.min(4, s));
+        svg.style.width = natW * scale + 'px';
+        svg.style.height = natH * scale + 'px';
+        level.textContent = Math.round(scale * 100) + '%';
+        var o = offset();
+        canvas.scrollLeft = o.x + (ux - vb.x) * scale - canvas.clientWidth / 2;
+        canvas.scrollTop = o.y + (uy - vb.y) * scale - canvas.clientHeight / 2;
+      },
+    };
+    // Default: whole diagram when that stays readable, otherwise 75% and scroll.
+    set(Math.max(fit(), Math.min(1, 0.75)));
+    canvas.scrollLeft = 0;
+    canvas.scrollTop = 0;
+    bar.onclick = function (ev) {
+      var z = ev.target.getAttribute && ev.target.getAttribute('data-z');
+      if (z === 'in') set(scale * 1.25);
+      else if (z === 'out') set(scale / 1.25);
+      else if (z === 'fit') set(fit());
+      else if (z === 'one') set(1);
+    };
+    canvas.addEventListener('wheel', function (ev) {
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
+      var r = canvas.getBoundingClientRect();
+      set(scale * (ev.deltaY < 0 ? 1.12 : 1 / 1.12), ev.clientX - r.left, ev.clientY - r.top);
+    }, { passive: false });
+    var drag = null;
+    canvas.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 || ev.target.closest('[tabindex]')) return;
+      drag = { x: ev.clientX, y: ev.clientY, l: canvas.scrollLeft, t: canvas.scrollTop, moved: false };
+    });
+    window.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; canvas.classList.add('panning'); }
+      canvas.scrollLeft = drag.l - dx;
+      canvas.scrollTop = drag.t - dy;
+    });
+    window.addEventListener('pointerup', function () {
+      if (drag && drag.moved) canvas.dataset.justPanned = '1';
+      drag = null;
+      canvas.classList.remove('panning');
+    });
+  });
+
+  // ---- Models: items and links per diagram, from the embedded source -----------------
+  var source = null;
+  try { source = JSON.parse(document.getElementById('diagram-source').textContent); } catch (e) { return; }
+  var pageType = (document.querySelector('meta[name="diagram-type"]') || {}).content;
+  var diagrams = pageType === 'explainer'
+    ? source.panels.filter(function (p) { return p.kind === 'diagram'; }).map(function (p) { return { type: p.diagram_type, ir: p.diagram }; })
+    : [{ type: pageType, ir: source }];
+
+  var GRAPH = {
+    architecture: ['nodes', 'edges'], workflow: ['steps', 'transitions'], dataflow: ['nodes', 'flows'],
+    lifecycle: ['states', 'transitions'], erd: ['entities', 'relationships'], class: ['classes', 'relations'],
+  };
+  var name = function (it) { return it.label || it.name || it.id || it.at; };
+  var linkLabel = function (l) {
+    return [l.label, l.guard && '[' + l.guard + ']', l.cardinality, l.kind && !l.label ? l.kind : null].filter(Boolean).join(' ');
+  };
+
+  function buildModel(type, ir, svg) {
+    var items = [], links = [], linkEls = [], itemEl, extra = function () { return []; };
+    var byId = function (sel) { return function (it) { return svg.querySelector(sel + '[data-id="' + CSS.escape(it.id) + '"]'); }; };
+    if (GRAPH[type]) {
+      items = ir[GRAPH[type][0]];
+      links = ir[GRAPH[type][1]] || [];
+      linkEls = Array.prototype.slice.call(svg.querySelectorAll('.edge'));
+      itemEl = byId('.node');
+    } else if (type === 'tree') {
+      items = ir.nodes;
+      links = ir.nodes.filter(function (n) { return n.parent !== undefined; }).map(function (n) { return { from: n.parent, to: n.id }; });
+      linkEls = Array.prototype.slice.call(svg.querySelectorAll('.edge'));
+      itemEl = byId('.node');
+    } else if (type === 'sequence') {
+      items = ir.participants.concat(ir.messages.map(function (msg, i) {
+        return { id: '#msg' + i, msg: msg, i: i, label: (i + 1) + '. ' + msg.label, kind: msg.kind || 'sync' };
+      }));
+      links = ir.messages;
+      linkEls = Array.prototype.slice.call(svg.querySelectorAll('.msg'));
+      itemEl = function (it) { return it.msg ? linkEls[it.i] : svg.querySelector('.node[data-id="' + CSS.escape(it.id) + '"]'); };
+    } else if (type === 'waterfall') {
+      items = ir.spans;
+      links = ir.spans.filter(function (s) { return s.parent !== undefined; }).map(function (s) { return { from: s.parent, to: s.id, label: 'contains' }; });
+      itemEl = byId('.span');
+      var total = Math.max.apply(null, ir.spans.map(function (s) { return s.start + s.duration; })) || 1;
+      var unit = ir.meta.unit || 'ms';
+      extra = function (s) {
+        var kids = ir.spans.filter(function (c) { return c.parent === s.id; });
+        var busy = kids.reduce(function (sum, c) { return sum + c.duration; }, 0);
+        return [['Starts', s.start + ' ' + unit], ['Duration', s.duration + ' ' + unit], ['Share of total', Math.round(s.duration / total * 1000) / 10 + '%'],
+          kids.length ? ['Self time', Math.max(0, s.duration - busy) + ' ' + unit + ' (approx.)'] : null, ['Status', s.status || 'ok']];
+      };
+    } else if (type === 'timeline') {
+      items = ir.events.map(function (e, i) { return Object.assign({ id: '#ev' + i, i: i }, e); });
+      itemEl = function (it) { return svg.querySelector('.event[data-i="' + it.i + '"]'); };
+      var lanes = {};
+      (ir.lanes || []).forEach(function (l) { lanes[l.id] = l.label; });
+      extra = function (e) { return [['When', e.at], e.lane ? ['Lane', lanes[e.lane] || e.lane] : null]; };
+    }
+    if (type === 'erd') extra = function (e) {
+      return e.attributes.map(function (a) { return [((a.key || []).join(' ').toUpperCase() + ' ' + a.name).trim(), a.type + (a.nullable ? ' (nullable)' : '') + (a.references ? ' → ' + a.references : '')]; });
+    };
+    if (type === 'class') extra = function (c) {
+      return (c.attributes || []).map(function (a) { return ['Attribute', a]; }).concat((c.methods || []).map(function (x) { return ['Method', x]; }));
+    };
+    if (type === 'sequence') {
+      var who = function (id) { var p = ir.participants.filter(function (x) { return x.id === id; })[0]; return p ? p.label : id; };
+      extra = function (it) { return it.msg ? [['From', who(it.msg.from)], ['To', who(it.msg.to)], ['Step', String(it.i + 1)]] : []; };
+    }
+
+    var groups = {};
+    (ir.groups || []).forEach(function (g) { groups[g.id] = g.label; });
+    var model = { type: type, svg: svg, items: items, links: links, linkEls: linkEls, itemEl: itemEl, extra: extra, groups: groups, byId: {} };
+    items.forEach(function (it) { model.byId[it.id] = it; });
+    return model;
+  }
+
+  // Direct neighbours: links that end at the item (upstream) and links that start at it (downstream).
+  function neighbours(model, it) {
+    var up = [], down = [];
+    if (it.msg) {
+      up.push({ id: it.msg.from, via: 'sends' });
+      down.push({ id: it.msg.to, via: 'receives' });
+      return { up: up, down: down, upLinks: [], downLinks: [] };
+    }
+    var upLinks = [], downLinks = [];
+    model.links.forEach(function (l, i) {
+      // In a sequence the neighbour is the message itself, whose name already carries the label.
+      var target = model.type === 'sequence' ? '#msg' + i : null;
+      var via = target ? '' : linkLabel(l);
+      if (l.to === it.id) { upLinks.push(i); up.push({ id: target || l.from, via: via }); }
+      if (l.from === it.id) { downLinks.push(i); down.push({ id: target || l.to, via: via }); }
+    });
+    return { up: up, down: down, upLinks: upLinks, downLinks: downLinks };
+  }
+
+  // ---- Inspector panel -------------------------------------------------------
+  var panel = document.createElement('aside');
+  panel.className = 'inspector';
+  panel.setAttribute('aria-live', 'polite');
+  panel.setAttribute('aria-label', 'Details');
+  panel.hidden = true;
+  document.body.appendChild(panel);
+  var active = null; // { model, item, pinned }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function clear(model) {
+    model.svg.classList.remove('has-focus');
+    Array.prototype.forEach.call(model.svg.querySelectorAll('.is-focus,.is-up,.is-down'), function (el) {
+      el.classList.remove('is-focus', 'is-up', 'is-down');
+    });
+  }
+
+  function show(model, it, pinned) {
+    if (root.classList.contains('touring')) return;
+    if (active) clear(active.model);
+    active = { model: model, item: it, pinned: pinned };
+    var nb = neighbours(model, it);
+    var mark = function (el, cls) { if (el) el.classList.add(cls); };
+    model.svg.classList.add('has-focus');
+    mark(model.itemEl(it), 'is-focus');
+    nb.upLinks.forEach(function (i) { mark(model.linkEls[i], 'is-up'); });
+    nb.downLinks.forEach(function (i) { mark(model.linkEls[i], 'is-down'); });
+    nb.up.forEach(function (n) { if (model.byId[n.id]) mark(model.itemEl(model.byId[n.id]), 'is-up'); });
+    nb.down.forEach(function (n) { if (model.byId[n.id]) mark(model.itemEl(model.byId[n.id]), 'is-down'); });
+
+    var rows = [['Kind', it.kind || (it.msg ? 'message' : '')], it.group ? ['Group', model.groups[it.group] || it.group] : null,
+      it.parent && model.type === 'tree' ? ['Parent', name(model.byId[it.parent] || { id: it.parent })] : null]
+      .concat(model.extra(it)).filter(function (r) { return r && r[1]; });
+    var list = function (title, cls, xs) {
+      if (!xs.length) return '<h3>' + title + ' <span class="count">0</span></h3><p class="none">None</p>';
+      return '<h3>' + title + ' <span class="count">' + xs.length + '</span></h3><ul class="' + cls + '">'
+        + xs.map(function (n) {
+          var target = model.byId[n.id];
+          return '<li><button type="button" data-goto="' + esc(n.id) + '">' + esc(target ? name(target) : n.id) + '</button>'
+            + (n.via ? ' <span class="via">' + esc(n.via) + '</span>' : '') + '</li>';
+        }).join('') + '</ul>';
+    };
+    var connected = model.type !== 'timeline';
+    panel.innerHTML = '<div class="insp-head"><strong>' + esc(name(it)) + '</strong>'
+      + '<button type="button" class="insp-close" aria-label="Close details">×</button></div>'
+      + (it.description ? '<p class="desc">' + esc(it.description) + '</p>' : '')
+      + (rows.length ? '<dl>' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '')
+      + (connected ? list('Upstream · incoming', 'up', nb.up) + list('Downstream · outgoing', 'down', nb.down) : '')
+      + '<p class="insp-hint">' + (pinned ? 'Pinned. Esc or × to close.' : 'Click or press Enter to pin.') + '</p>';
+    panel.hidden = false;
+    panel.classList.toggle('pinned', pinned);
+    panel.querySelector('.insp-close').onclick = function () { hide(true); };
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-goto]'), function (b) {
+      b.onclick = function () {
+        var target = model.byId[b.getAttribute('data-goto')];
+        var el = target && model.itemEl(target);
+        if (!el) return;
+        show(model, target, true);
+        el.scrollIntoView({ block: 'center', inline: 'center' });
+        el.focus({ preventScroll: true });
+      };
+    });
+  }
+
+  function hide(force) {
+    if (!active || (active.pinned && !force)) return;
+    var el = force && active.model.itemEl(active.item);
+    clear(active.model);
+    active = null;
+    panel.hidden = true;
+    if (el && document.activeElement && panel.contains(document.activeElement)) el.focus({ preventScroll: true });
+  }
+
+  // ---- Wire items: hover, focus, click, keyboard ------------------------------------------
+  diagrams.forEach(function (d, k) {
+    var svg = svgs[k];
+    if (!svg || !d.ir) return;
+    var model = buildModel(d.type, d.ir, svg);
+    svg.setAttribute('role', 'group');
+    model.items.forEach(function (it) {
+      var el = model.itemEl(it);
+      if (!el) return;
+      // The renderer applies default kinds; read them back from the k-* class so labels name them.
+      if (!it.kind) { var k = /\bk-([\w-]+)/.exec(el.getAttribute('class')); if (k) it.kind = k[1]; }
+      var nb = neighbours(model, it);
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', [it.kind, name(it)].filter(Boolean).join(' ')
+        + (model.type === 'timeline' ? '' : ', ' + nb.up.length + ' upstream, ' + nb.down.length + ' downstream'));
+      el.addEventListener('pointerenter', function () { if (!active || !active.pinned) show(model, it, false); });
+      el.addEventListener('pointerleave', function () { hide(false); });
+      // Keyboard focus only; a mouse click focuses too and is handled by the click listener.
+      el.addEventListener('focus', function () {
+        if (el.matches(':focus-visible') && (!active || active.item !== it)) show(model, it, active ? active.pinned : false);
+      });
+      // From the keyboard, pinning moves focus into the panel; Esc (hide) returns it to the item.
+      var toggle = function (fromKey) {
+        if (active && active.item === it && active.pinned) return hide(true);
+        show(model, it, true);
+        if (fromKey) (panel.querySelector('[data-goto]') || panel.querySelector('.insp-close')).focus();
+      };
+      el.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var canvas = svg.closest('.canvas');
+        if (canvas && canvas.dataset.justPanned) { delete canvas.dataset.justPanned; return; }
+        toggle();
+      });
+      // SVG elements have no .click(), so keys call the toggle directly.
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(true); }
+      });
+    });
+    svg.addEventListener('click', function () {
+      var canvas = svg.closest('.canvas');
+      if (canvas && canvas.dataset.justPanned) { delete canvas.dataset.justPanned; return; }
+      hide(true);
+    });
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') hide(true); });
+  // ---- Tour: guided navigation along the flow ---------------------------------------
+  // Steps follow the same order as Live motion (source rank, message order in a sequence).
+  // Each step glides the camera to frame the connection, lights its two ends and runs one comet
+  // along it. Diagrams without connections step through their events or spans instead.
+  var tourBtn = document.getElementById('tour');
+  if (tourBtn && svgs[0] && svgs[0]._cam) (function () {
+    var svg = svgs[0], cam = svg._cam;
+    var q = function (sel) { return Array.prototype.slice.call(svg.querySelectorAll(sel)); };
+    var nodeById = function (id) { return id == null ? null : svg.querySelector('.node[data-id="' + CSS.escape(id) + '"]'); };
+    var text = function (el, sel) { return el ? Array.prototype.slice.call(el.querySelectorAll(sel)).map(function (t) { return t.textContent; }).join(' ').trim() : ''; };
+    var nameOf = function (n) { return n ? (text(n, '.label, .tname') || n.getAttribute('data-id')) : ''; };
+
+    var steps = q('.edge, .msg').map(function (l, i) {
+      var isMsg = l.classList.contains('msg');
+      var src = nodeById(l.getAttribute('data-from')), dst = nodeById(l.getAttribute('data-to'));
+      return { link: l, src: src, dst: dst, rank: isMsg ? rankOf(l) : rankOf(src), i: i,
+        via: isMsg ? text(l, 'text') : text(l, '.elabel text') };
+    }).sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+    if (!steps.length) steps = q('.event, .span').map(function (el, i) {
+      return { item: el, rank: rankOf(el), i: i, via: text(el, 'text') };
+    }).sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+    if (!steps.length) { tourBtn.hidden = true; return; }
+
+    var bar = document.createElement('div');
+    bar.className = 'tourbar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Flow tour');
+    bar.hidden = true;
+    bar.innerHTML = '<div class="tour-prog"><i></i></div><div class="tour-row">'
+      + '<button type="button" data-t="prev" aria-label="Previous step" title="Previous (←)">←</button>'
+      + '<button type="button" data-t="play" class="primary" aria-label="Pause" title="Play / pause (Space)">❚❚</button>'
+      + '<button type="button" data-t="next" aria-label="Next step" title="Next (→)">→</button>'
+      + '<div class="tour-cap" aria-live="polite"></div>'
+      + '<button type="button" data-t="close" aria-label="End tour" title="End tour (Esc)">×</button></div>';
+    document.body.appendChild(bar);
+    var cap = bar.querySelector('.tour-cap'), prog = bar.querySelector('.tour-prog i'), playBtn = bar.querySelector('[data-t="play"]');
+
+    var at = -1, playing = false, timer = 0, raf2 = 0, glide = 0, start = 0, home = null, comet = null, f = null;
+    var ease = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+    var box = function (els) {
+      var b = null;
+      els.forEach(function (e) {
+        if (!e) return;
+        var r = e.getBBox();
+        b = b ? { x0: Math.min(b.x0, r.x), y0: Math.min(b.y0, r.y), x1: Math.max(b.x1, r.x + r.width), y1: Math.max(b.y1, r.y + r.height) }
+          : { x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height };
+      });
+      return b;
+    };
+    function fly(s1, x1, y1, ms) {
+      cancelAnimationFrame(glide);
+      var c0 = cam.centre(), s0 = cam.scale(), t0 = performance.now();
+      if (reduce) return cam.look(s1, x1, y1);
+      (function tick(now) {
+        var k = Math.min(1, (now - t0) / ms), e = ease(k);
+        // Zoom out a little mid-flight so long jumps read as travel, not a cut.
+        var dip = Math.sin(Math.PI * e) * Math.min(0.25, Math.hypot(x1 - c0.x, y1 - c0.y) / 4000);
+        cam.look((s0 + (s1 - s0) * e) * (1 - dip), c0.x + (x1 - c0.x) * e, c0.y + (y1 - c0.y) * e);
+        if (k < 1) glide = requestAnimationFrame(tick);
+      })(t0);
+    }
+    function mark() {
+      q('.is-focus,.is-up,.is-down,.glow').forEach(function (e) { e.classList.remove('is-focus', 'is-up', 'is-down', 'glow'); });
+    }
+    function loop(now) {
+      raf2 = requestAnimationFrame(loop);
+      if (!comet) return;
+      var k = ((now - start) / 1000 % 2.2) / TRAVEL;
+      drawComet(comet, k);
+      var st = steps[at];
+      if (st && st.dst) st.dst.classList.toggle('glow', k >= 1 && k < 1.7);
+    }
+    function go(i) {
+      at = Math.max(0, Math.min(steps.length - 1, i));
+      var st = steps[at];
+      mark();
+      if (f) f.comets.forEach(hideComet);
+      comet = null;
+      if (st.link) {
+        st.link.classList.add('is-down');
+        if (st.src) st.src.classList.add('is-focus');
+        if (st.dst) st.dst.classList.add('is-down');
+        comet = f && f.comets.filter(function (c) { return c.link === st.link; })[0] || null;
+      } else st.item.classList.add('is-focus');
+      start = performance.now();
+      var b = box(st.link ? [st.link, st.src, st.dst] : [st.item]);
+      var canvas = svg.closest('.canvas'), cw = canvas.clientWidth;
+      // Frame the step in the part of the canvas the floating player leaves visible.
+      var hidden = Math.max(0, Math.min(canvas.clientHeight, canvas.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12));
+      var ch = canvas.clientHeight - hidden;
+      var s1 = Math.max(0.55, Math.min(1.35, (cw - 120) / (b.x1 - b.x0 + 1), (ch - 100) / (b.y1 - b.y0 + 1)));
+      fly(s1, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + hidden / 2 / s1, 750);
+      var n = '<span class="tour-n">' + (at + 1) + ' / ' + steps.length + '</span>';
+      cap.innerHTML = st.link
+        ? n + '<strong>' + esc(nameOf(st.src) || st.link.getAttribute('data-from')) + '</strong>'
+          + '<span class="tour-arrow" aria-label="to">→</span><strong>' + esc(nameOf(st.dst) || st.link.getAttribute('data-to')) + '</strong>'
+          + (st.via ? '<span class="tour-via">' + esc(st.via) + '</span>' : '')
+        : n + '<strong>' + esc(st.via) + '</strong>';
+      prog.style.width = ((at + 1) / steps.length * 100) + '%';
+      schedule();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (!playing) return;
+      timer = setTimeout(function () {
+        if (at < steps.length - 1) go(at + 1);
+        else setPlaying(false);
+      }, reduce ? 3200 : 2600);
+    }
+    function setPlaying(p) {
+      playing = p;
+      playBtn.textContent = p ? '❚❚' : (at >= steps.length - 1 ? '↻' : '▶');
+      playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
+      schedule();
+    }
+    function open() {
+      if (root.classList.contains('touring')) return;
+      hide(true);
+      if (!fx.has(svg)) fx.set(svg, buildFx(svg));
+      f = fx.get(svg);
+      home = { s: cam.scale(), c: cam.centre() };
+      root.classList.add('touring');
+      svg.classList.add('touring', 'has-focus');
+      f.layer.style.display = '';
+      bar.hidden = false;
+      tourBtn.setAttribute('aria-pressed', 'true');
+      raf2 = requestAnimationFrame(loop);
+      setPlaying(true);
+      go(0);
+      playBtn.focus();
+    }
+    function close() {
+      if (!root.classList.contains('touring')) return;
+      setPlaying(false);
+      cancelAnimationFrame(raf2);
+      mark();
+      if (f) { f.comets.forEach(hideComet); f.layer.style.display = live ? '' : 'none'; }
+      root.classList.remove('touring');
+      svg.classList.remove('touring', 'has-focus');
+      bar.hidden = true;
+      tourBtn.setAttribute('aria-pressed', 'false');
+      if (home) fly(home.s, home.c.x, home.c.y, 600);
+      tourBtn.focus();
+    }
+    tourBtn.onclick = function () { root.classList.contains('touring') ? close() : open(); };
+    bar.onclick = function (ev) {
+      var t = ev.target.closest('[data-t]');
+      if (!t) return;
+      var a = t.getAttribute('data-t');
+      if (a === 'next') { setPlaying(false); go(at + 1); }
+      else if (a === 'prev') { setPlaying(false); go(at - 1); }
+      else if (a === 'play') { if (!playing && at >= steps.length - 1) go(0); setPlaying(!playing); }
+      else if (a === 'close') close();
+    };
+    document.addEventListener('keydown', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      var touring = root.classList.contains('touring');
+      if (!touring) {
+        if (ev.key === 't' || ev.key === 'T') open();
+        return;
+      }
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); setPlaying(false); go(at + 1); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); setPlaying(false); go(at - 1); }
+      else if (ev.key === ' ' && !(ev.target.closest && ev.target.closest('button'))) { ev.preventDefault(); setPlaying(!playing); }
+      else if (ev.key === 'Escape') close();
+    });
+  })();
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.key === 'l' || ev.key === 'L') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) motionBtn.click();
+  });
+})();
+</script>
+</body>
+</html>
