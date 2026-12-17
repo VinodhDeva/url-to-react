@@ -1,0 +1,17 @@
+{"meta":{"title":"How url-to-react works","description":"A live page is measured in a real browser, turned into a design spec, rebuilt with the target project's own stack, then compared with the original until it matches.","direction":"TB"},
+"steps":[
+{"id":"ask","label":"You give a URL and a section","kind":"start","description":"For example: rebuild the header of http://localhost:3000/dashboard."},
+{"id":"stack","label":"Detect the project's stack","kind":"tool","description":"detect-stack.mjs reads styling, icons, conventions and existing components. setup.mjs then installs Playwright in .url-to-react/."},
+{"id":"capture","label":"Capture the live page","kind":"tool","description":"capture.mjs opens the URL in Chromium and records layout, styles, icons, hover and focus states at 375, 768 and 1440 px."},
+{"id":"login","label":"Sign-in page?","kind":"decision","description":"capture.mjs stops with exit code 3 when it finds a password box."},
+{"id":"signin","label":"You sign in","kind":"manual","description":"login.mjs opens a browser window. The agent never sees the password."},
+{"id":"spec","label":"Build the design spec","kind":"tool","description":"build-spec.mjs writes tokens, regions, component candidates and responsive changes to design-spec.md."},
+{"id":"approve","label":"You approve the plan?","kind":"decision","description":"Component names, files, props, reused components and token gaps, saved in plan.md."},
+{"id":"generate","label":"Write the React components","kind":"task","description":"Uses the project's own styling, icons, naming and existing components."},
+{"id":"match","label":"Matches the original?","kind":"decision","description":"compare.mjs checks size, text, styles, positions and pixels at each width."},
+{"id":"done","label":"Components ready","kind":"end","description":"You connect data, actions and routes."}],
+"transitions":[
+{"from":"ask","to":"stack"},{"from":"stack","to":"capture"},{"from":"capture","to":"login"},
+{"from":"login","to":"signin","label":"yes"},{"from":"signin","to":"capture","label":"capture again","style":"retry"},{"from":"login","to":"spec","label":"no"},
+{"from":"spec","to":"approve"},{"from":"approve","to":"generate","label":"yes"},{"from":"approve","to":"spec","label":"change it","style":"retry"},
+{"from":"generate","to":"match"},{"from":"match","to":"done","label":"yes"},{"from":"match","to":"generate","label":"fix differences","style":"retry"}]}
